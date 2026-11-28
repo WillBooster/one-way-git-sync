@@ -43,7 +43,7 @@
     "micromatch": "4.0.8",
     "pino": "10.4.0",
     "pino-pretty": "13.2.0",
-    "simple-git": "4.0.2",
+    "simple-git": "4.1.0",
     "yargs": "18.2.0"
   },
   "devDependencies": {
