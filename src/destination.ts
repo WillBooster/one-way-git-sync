@@ -1,5 +1,14 @@
 import { UsageError } from '@willbooster/args';
 
+/** Printable ASCII characters that end no part of a URL, so that git and this file read the same credentials. */
+const CREDENTIAL = String.raw`(?:[\w.~!$&'()*+,;=-]|%[2-7][\da-f])+`;
+const URL_WITH_CREDENTIALS = new RegExp(
+  String.raw`^https?://(?<username>${CREDENTIAL})(?::(?<password>${CREDENTIAL}))?@[\w.-]+(?::\d+)?(?:/[^\s@?#\\]*)?$`,
+  'i'
+);
+/** An SSH login or a local path. */
+const WITHOUT_CREDENTIALS = /^(?:(?:ssh:\/\/)?[\w.-]+@[^@]+$|\.{0,2}\/|file:\/\/\/)/i;
+
 /** Git escapes control characters in its messages, so {@link hideCredentials} would not find such a destination there. */
 export function checkDestination({ dest }: { dest: string }): void {
   if (/^\s|\s$|\p{Cc}/u.test(dest)) {
@@ -8,32 +17,24 @@ export function checkDestination({ dest }: { dest: string }): void {
 }
 
 /**
- * Removes the credentials of the destination from the text of a failed git command.
- *
- * The destination and each part before its last `@` are hidden: in a malformed URL, for example with a slash in the
- * token, the credentials cannot be told from the host and the path.
+ * Removes the credentials of the destination from the text of a failed git command. Git reads a malformed URL in its own
+ * way and quotes parts of it, so its text is shown only for a destination of a known form.
  */
 export function hideCredentials(text: string, dest: string): string {
-  const parts = dest
-    .slice(0, Math.max(dest.lastIndexOf('@'), 0))
-    .replace(/^[a-z][\w+.-]*:\/\//i, '')
-    .split(/[/:?#@]/)
-    // Shorter parts, such as the user name `git`, reveal nothing but occur in other words.
-    .filter((part) => part.length > 3);
-  if (parts.length === 0) return text;
+  if (!dest.includes('@') || WITHOUT_CREDENTIALS.test(dest)) return text;
 
-  let secrets: string[];
-  try {
-    secrets = [dest, ...parts.flatMap(getSpellings)];
-  } catch {
-    return 'Git failed. Its message is hidden, because it can contain the credentials of the destination.';
-  }
+  const { username, password } = URL_WITH_CREDENTIALS.exec(dest)?.groups ?? {};
+  if (!username) return 'Git failed. Its message is hidden, because it can contain the credentials of the destination.';
+
+  // A shorter user name, such as `git` or `x`, is no token, but occurs in other words.
+  const secrets = [dest, ...getSpellings(password ?? ''), ...getSpellings(username.length > 3 ? username : '')];
   const pattern = secrets
+    .filter(Boolean)
     .toSorted((a, b) => b.length - a.length)
     .map((secret) => RegExp.escape(secret))
     .join('|');
   // Git writes percent-encoding in lower case.
-  return text.replaceAll(new RegExp(pattern, 'giu'), '***');
+  return text.replaceAll(new RegExp(pattern, 'gi'), '***');
 }
 
 function getSpellings(value: string): string[] {
