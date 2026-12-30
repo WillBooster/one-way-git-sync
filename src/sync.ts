@@ -16,7 +16,13 @@ const syncDirPath = path.join('node_modules', '.temp', 'sync-git-repo');
 export async function sync(opts: SyncOptions): Promise<void> {
   await fs.mkdir(syncDirPath, { recursive: true });
   const dirPath = await fs.mkdtemp(path.join(syncDirPath, 'repo-'));
-  const ret = await syncCore(dirPath, opts);
+  let ret = false;
+  try {
+    ret = await syncCore(dirPath, opts);
+  } catch (error) {
+    // Not rethrown: Node.js would print the properties of the error of simple-git, which hold the command with the URL.
+    logger.error(redactUrlCredentials((error as Error).stack ?? String(error)));
+  }
   // await fs.rm(dirPath, { recursive: true, force: true });
   process.exit(ret ? 0 : 1);
 }
@@ -153,7 +159,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
   const title = srcTag ? `sync ${srcTag} (${link})` : `sync ${link}`;
   const body = logFrom
     ? srcLog.all.map((l) => `* ${l.message}`).join('\n\n')
-    : `Replace all the files with those of ${opts.dest} due to missing sync commit.`;
+    : `Replace all the files with those of ${redactUrlCredentials(opts.dest)} due to missing sync commit.`;
   try {
     const ret = await dstGit.commit(`${title}\n\n${body}`);
     logger.debug(`Created a commit: %o`, ret);
@@ -187,7 +193,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
       await dstGit.push({ '--tags': null });
     }
   } catch (error) {
-    logger.error(`Failed to push the commit: ${(error as Error).stack}`);
+    logger.error(`Failed to push the commit: ${redactUrlCredentials((error as Error).stack ?? '')}`);
     return false;
   }
 

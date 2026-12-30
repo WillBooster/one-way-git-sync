@@ -9,6 +9,7 @@ import { LOCAL_DEST_DIR, LOCAL_SRC_DIR, REMOTE_DEST_DIR, REMOTE_SRC_DIR, TEMP_DI
 import { setUpGit } from '../helpers/shared.js';
 
 const CLI_PATH = path.resolve('src/index.ts');
+const TOKEN_URL = 'https://x-access-token:dummy-token@localhost:1/repo.git';
 
 beforeEach(async () => {
   await fs.rm(TEMP_DIR, { force: true, recursive: true });
@@ -60,11 +61,33 @@ test('rejects a second destination without syncing', async () => {
   expect(await listDestFiles()).toEqual(['dest.txt']);
 });
 
+test.each([
+  ['"$URL"', 'too many arguments'],
+  [`-d "$DEST" -b "'$URL'"`, 'The value is enclosed in literal quotes.'],
+])('keeps the token of a misplaced destination out of the error of: %s', (args, reason) => {
+  const result = runCli(`--dry ${args}`);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(reason);
+  expect(result.stdout + result.stderr).not.toContain('dummy-token');
+});
+
+test('keeps the token of a destination out of the pushed commit and the logs', async () => {
+  await fs.appendFile(
+    path.join(TEMP_DIR, 'config', 'git', 'config'),
+    `[url "${REMOTE_DEST_DIR}"]\n\tinsteadOf = ${TOKEN_URL}\n`
+  );
+  const result = runCli('--force -v -b main -d "$URL"');
+  expect(result.status).toBe(0);
+  expect(result.stdout + result.stderr).not.toContain('dummy-token');
+  const message = await simpleGit(REMOTE_DEST_DIR).raw(['log', '-1', '--format=%B', 'main']);
+  expect(message).toContain('those of https://***@localhost:1/repo.git due');
+});
+
 function runCli(args: string, params = ''): child_process.SpawnSyncReturns<string> {
   return child_process.spawnSync('sh', ['-c', `bun "$CLI" ${args}`], {
     cwd: LOCAL_SRC_DIR,
     encoding: 'utf8',
-    env: { ...process.env, CLI: CLI_PATH, DEST: REMOTE_DEST_DIR, PARAMS: params },
+    env: { ...process.env, CLI: CLI_PATH, DEST: REMOTE_DEST_DIR, PARAMS: params, URL: TOKEN_URL },
   });
 }
 

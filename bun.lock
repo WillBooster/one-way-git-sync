@@ -23,7 +23,7 @@
         "@types/fs-extra": "11.0.4",
         "@types/micromatch": "4.0.10",
         "@types/node": "26.6.12",
-        "@willbooster/args": "1.1.2",
+        "@willbooster/args": "1.1.3",
         "@willbooster/oxlint-config": "1.4.9",
         "@willbooster/wb": "25.2.0",
         "build-ts": "21.0.50",
@@ -424,7 +424,7 @@
 
     "@vitest/spy": ["@vitest/spy@5.1.2", "", {}, "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA=="],
 
-    "@willbooster/args": ["@willbooster/args@1.1.2", "", {}, "sha512-OKi/xtV4ECCtnC660PSlAf5VouK+FraOMtwkPUcBW6sxvXE2ytDwFtPQUdcE+zl3qYCJhiSv35kTwD/Hd5OKyA=="],
+    "@willbooster/args": ["@willbooster/args@1.1.3", "", {}, "sha512-57QmPtG+a7/CI53RXHcETueEGCYKCc/+ANjMvLzuN28bhGJ454PzVyb0OG1uonwlO87vPDi5VezJUKGlcG21FQ=="],
 
     "@willbooster/jsonc": ["@willbooster/jsonc@1.1.1", "", {}, "sha512-zKhJFHrlRX8+CuNuCtB0FXCQlzdF/4MbA/HUhgcaBjEsKHxR4QaiSSgBvS3M0Biw1PdJdrUQ+tG5/uyIh3jNtw=="],
 
