@@ -5,7 +5,6 @@
     "": {
       "name": "one-way-git-sync",
       "dependencies": {
-        "@willbooster/args": "1.1.2",
         "fs-extra": "11.4.1",
         "micromatch": "4.0.8",
         "pino": "10.4.0",
@@ -24,9 +23,10 @@
         "@types/fs-extra": "11.0.4",
         "@types/micromatch": "4.0.10",
         "@types/node": "26.6.12",
+        "@willbooster/args": "1.1.2",
         "@willbooster/oxlint-config": "1.4.9",
         "@willbooster/wb": "25.2.0",
-        "build-ts": "21.0.49",
+        "build-ts": "21.0.50",
         "lefthook": "2.3.3",
         "oxlint": "1.99.0",
         "oxlint-tsgolint": "7.1.2000",
@@ -474,7 +474,7 @@
 
     "browserslist": ["browserslist@4.29.6", "", { "dependencies": { "baseline-browser-mapping": "^2.11.37", "caniuse-lite": "^1.0.30001826", "electron-to-chromium": "^1.5.486", "node-releases": "^2.0.64", "update-browserslist-db": "^1.4.0" }, "bin": { "browserslist": "cli.js" } }, "sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w=="],
 
-    "build-ts": ["build-ts@21.0.49", "", { "dependencies": { "@babel/core": "8.1.9", "@babel/plugin-proposal-decorators": "8.1.7", "@babel/preset-typescript": "8.1.8", "@willbooster/shared-lib-node": "13.11.0", "rolldown": "1.5.1", "signal-exit": "4.1.0", "tsx": "4.23.16", "typescript": "7.1.2", "yargs": "18.2.1" }, "bin": { "build-ts": "bin/index.js" } }, "sha512-hFXpcl4hPRuD9T//sVzHdw3uZeZ6dqtdJ/VNdVCZes29W28rTonedyOgrBKhSEoNpzIVrhVpVCumM9MYh8xCWg=="],
+    "build-ts": ["build-ts@21.0.50", "", { "dependencies": { "@babel/core": "8.1.9", "@babel/plugin-proposal-decorators": "8.1.7", "@babel/preset-typescript": "8.1.8", "@willbooster/shared-lib-node": "13.11.0", "rolldown": "1.5.1", "signal-exit": "4.1.0", "tsx": "4.23.16", "typescript": "7.1.2", "yargs": "18.2.1" }, "bin": { "build-ts": "bin/index.js" } }, "sha512-t53Jw0DlP1i21pY3ZAuooy39tugRy8PBbeXrf6HX4Gm1moaXAmf3Evs7f1f3ZKM+hE6aAgWrTYBuvHyjBY5zkQ=="],
 
     "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
