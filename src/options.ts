@@ -7,6 +7,8 @@ export const options = {
     ...text,
     alias: 'd',
     once: true,
+    // The URL can hold an access token, which an error message would show.
+    secret: true,
     description: 'A URL of a destination git repository.',
     required: true,
   },
@@ -65,6 +67,6 @@ export type SyncOptions = Args<typeof options>;
 /** Either value would silently name another branch, exclude no file, or skip the tag, and the push would still succeed. */
 function checkText(value: string): string {
   if (value === '-') throw new Error('Expected a value instead of a dash.');
-  if (/^(["']).*\1$/su.test(value)) throw new Error('Remove the quotes around the value.');
+  if (/^(["']).*\1$/su.test(value)) throw new Error('The value is enclosed in literal quotes.');
   return value;
 }

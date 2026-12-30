@@ -49,7 +49,7 @@ test('syncs with several patterns after one option', async () => {
 test('rejects quotes that a shell leaves in a variable without syncing', async () => {
   const result = runCli('$PARAMS -d "$DEST"', `--force -b main --ignore-patterns='src.txt'`);
   expect(result).toMatchObject({ status: 1, stdout: '' });
-  expect(result.stderr).toContain('Remove the quotes around the value.');
+  expect(result.stderr).toContain('The value is enclosed in literal quotes.');
   expect(await listDestFiles()).toEqual(['dest.txt']);
 });
 
