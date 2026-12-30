@@ -12,18 +12,18 @@ const CLI_PATH = path.resolve('src/index.ts');
 
 beforeEach(async () => {
   await fs.rm(TEMP_DIR, { force: true, recursive: true });
-  await setUpGit();
-  for (const [remoteDir, localDir] of [
-    [REMOTE_DEST_DIR, LOCAL_DEST_DIR],
-    [REMOTE_SRC_DIR, LOCAL_SRC_DIR],
+  setUpGit();
+  for (const [remoteDir, localDir, branch] of [
+    [REMOTE_DEST_DIR, LOCAL_DEST_DIR, 'develop'],
+    [REMOTE_SRC_DIR, LOCAL_SRC_DIR, 'main'],
   ] as const) {
     await fs.mkdir(remoteDir, { recursive: true });
-    await simpleGit(remoteDir).init(true, ['--initial-branch=main']);
+    await simpleGit(remoteDir).init(true, [`--initial-branch=${branch}`]);
     await simpleGit(TEMP_DIR).clone(remoteDir, localDir);
   }
 
   await commitFile(LOCAL_DEST_DIR, 'dest.txt');
-  await simpleGit(LOCAL_DEST_DIR).push(['-u', 'origin', 'main']);
+  await simpleGit(LOCAL_DEST_DIR).push(['origin', 'develop', 'develop:main']);
   for (const file of ['.github/ci.yml', 'renovate.jsonc', 'src.txt']) await commitFile(LOCAL_SRC_DIR, file);
   await fs.mkdir(path.join(LOCAL_SRC_DIR, 'node_modules'));
 });

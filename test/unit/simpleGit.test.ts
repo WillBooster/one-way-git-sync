@@ -12,7 +12,7 @@ beforeEach(async () => {
   await fs.rm(TEMP_DIR, { force: true, recursive: true });
   await fs.mkdir(TEMP_DIR, { recursive: true });
 
-  await setUpGit();
+  setUpGit();
 });
 
 test('can execute git init, commit and log', async () => {

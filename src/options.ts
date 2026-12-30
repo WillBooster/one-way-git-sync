@@ -1,6 +1,6 @@
 import type { Args, Options } from '@willbooster/args';
 
-const text = { type: 'string', parse: rejectQuoted } as const;
+const text = { type: 'string', parse: checkText } as const;
 
 export const options = {
   dest: {
@@ -62,8 +62,9 @@ export const options = {
 
 export type SyncOptions = Args<typeof options>;
 
-/** Quotes that a shell leaves in an unquoted variable would silently name another branch or exclude no file. */
-function rejectQuoted(value: string): string {
+/** Either value would silently name another branch, exclude no file, or skip the tag, and the push would still succeed. */
+function checkText(value: string): string {
+  if (value === '-') throw new Error('Expected a value instead of a dash.');
   if (/^(["']).*\1$/su.test(value)) throw new Error('Remove the quotes around the value.');
   return value;
 }
