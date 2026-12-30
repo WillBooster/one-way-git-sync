@@ -6,17 +6,14 @@ import { copy } from 'fs-extra';
 import micromatch from 'micromatch';
 import type { LogResult, Options, SimpleGit } from 'simple-git';
 import { simpleGit } from 'simple-git';
-import type { InferredOptionTypes } from 'yargs';
 
 import { getGitHubCommitsUrl } from './gitHub.js';
 import { logger } from './logger.js';
-import type { yargsOptions } from './yargsOptions.js';
+import type { SyncOptions } from './options.js';
 
 const syncDirPath = path.join('node_modules', '.temp', 'sync-git-repo');
 
-export type YargsOptions = InferredOptionTypes<typeof yargsOptions>;
-
-export async function sync(opts: YargsOptions): Promise<void> {
+export async function sync(opts: SyncOptions): Promise<void> {
   await fs.mkdir(syncDirPath, { recursive: true });
   const dirPath = await fs.mkdtemp(path.join(syncDirPath, 'repo-'));
   const ret = await syncCore(dirPath, opts);
@@ -24,11 +21,7 @@ export async function sync(opts: YargsOptions): Promise<void> {
   process.exit(ret ? 0 : 1);
 }
 
-export async function syncCore(
-  destRepoPath: string,
-  opts: YargsOptions,
-  srcRepoPath = process.cwd()
-): Promise<boolean> {
+export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoPath = process.cwd()): Promise<boolean> {
   // eslint-disable-next-line unicorn/no-null
   const cloneOpts: Options = { '--single-branch': null };
   if (!opts.force) {
@@ -132,7 +125,7 @@ export async function syncCore(
     return true;
   }
 
-  const ignorePatterns = [...new Set([...opts['ignore-patterns'].map(String), '.git'])];
+  const ignorePatterns = [...new Set([...opts.ignorePatterns, '.git'])];
   let [destFiles, srcFiles] = await Promise.all([fs.readdir(destRepoPath), fs.readdir(srcRepoPath)]);
   destFiles = micromatch.not(destFiles, ignorePatterns);
   srcFiles = micromatch.not(srcFiles, ignorePatterns);
@@ -147,9 +140,9 @@ export async function syncCore(
   await dstGit.add('-A');
 
   let srcTag = '';
-  if (opts['tag-hash'] || opts['tag-version']) {
+  if (opts.tagHash || opts.tagVersion) {
     // e.g. `--abbrev=0` changes `v1.31.5-2-gcdde507` to `v1.31.5`
-    const describeCommand = `git describe --tags --always ${opts['tag-version'] ? '--abbrev=0' : ''}`;
+    const describeCommand = `git describe --tags --always ${opts.tagVersion ? '--abbrev=0' : ''}`;
     srcTag = child_process.execSync(describeCommand, { cwd: srcRepoPath }).toString().trim();
   }
   let prefix = opts.prefix ?? (await getGitHubCommitsUrl(srcGit)) ?? '';

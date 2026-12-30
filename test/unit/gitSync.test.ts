@@ -297,7 +297,7 @@ test('can git sync with tag-hash option', async () => {
   await localSrcGit.add('.');
   await localSrcGit.commit('add src2.txt');
 
-  ret = await syncCore(await createRepoDir(), { ...DEFAULT_OPTIONS, 'tag-hash': true }, LOCAL_SRC_DIR);
+  ret = await syncCore(await createRepoDir(), { ...DEFAULT_OPTIONS, tagHash: true }, LOCAL_SRC_DIR);
   expect(ret).toBe(true);
 
   await localDestGit.pull();
@@ -339,11 +339,7 @@ test.each<{ label: string; tagHash: boolean }>([
   await localSrcGit.add('.');
   await localSrcGit.commit('add src2.txt');
 
-  ret = await syncCore(
-    await createRepoDir(),
-    { ...DEFAULT_OPTIONS, 'tag-version': true, 'tag-hash': tagHash },
-    LOCAL_SRC_DIR
-  );
+  ret = await syncCore(await createRepoDir(), { ...DEFAULT_OPTIONS, tagVersion: true, tagHash }, LOCAL_SRC_DIR);
   expect(ret).toBe(true);
 
   await localDestGit.pull();
@@ -380,11 +376,7 @@ test.each<{ label: string; tagHash: boolean; tagVersion: boolean }>([
   await localSrcGit.add('.');
   await localSrcGit.commit('delete src.txt');
 
-  ret = await syncCore(
-    await createRepoDir(),
-    { ...DEFAULT_OPTIONS, 'tag-hash': tagHash, 'tag-version': tagVersion },
-    LOCAL_SRC_DIR
-  );
+  ret = await syncCore(await createRepoDir(), { ...DEFAULT_OPTIONS, tagHash, tagVersion }, LOCAL_SRC_DIR);
   expect(ret).toBe(true);
 
   await localDestGit.pull();
@@ -419,7 +411,7 @@ test('can git sync with ignore-patterns option', async () => {
   await localSrcGit.add('.');
   await localSrcGit.commit('add src2.txt');
 
-  ret = await syncCore(await createRepoDir(), { ...DEFAULT_OPTIONS, 'ignore-patterns': ['src2.txt'] }, LOCAL_SRC_DIR);
+  ret = await syncCore(await createRepoDir(), { ...DEFAULT_OPTIONS, ignorePatterns: ['src2.txt'] }, LOCAL_SRC_DIR);
   expect(ret).toBe(true);
 
   await localDestGit.pull();
