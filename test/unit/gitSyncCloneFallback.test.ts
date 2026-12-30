@@ -46,7 +46,7 @@ beforeEach(async () => {
   await fs.mkdir(LOCAL_DEST_DIR, { recursive: true });
   await fs.mkdir(REMOTE_DEST_DIR, { recursive: true });
 
-  setUpGit();
+  await setUpGit();
 
   await simpleGit(REMOTE_DEST_DIR).init(true, ['--initial-branch=main']);
 

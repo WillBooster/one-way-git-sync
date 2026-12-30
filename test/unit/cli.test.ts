@@ -12,7 +12,7 @@ const CLI_PATH = path.resolve('src/index.ts');
 
 beforeEach(async () => {
   await fs.rm(TEMP_DIR, { force: true, recursive: true });
-  setUpGit();
+  await setUpGit();
   for (const [remoteDir, localDir, branch] of [
     [REMOTE_DEST_DIR, LOCAL_DEST_DIR, 'develop'],
     [REMOTE_SRC_DIR, LOCAL_SRC_DIR, 'main'],
