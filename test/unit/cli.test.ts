@@ -54,7 +54,7 @@ test('rejects quotes that a shell leaves in a variable without syncing', async (
 });
 
 test('rejects a second destination without syncing', async () => {
-  const result = runCli('--force -d "$DEST" -d "$DEST"');
+  const result = runCli('--force -b main -d "$DEST" -d "$DEST"');
   expect(result).toMatchObject({ status: 1, stdout: '' });
   expect(result.stderr).toContain("option '-d, --dest <string>' cannot be repeated");
   expect(await listDestFiles()).toEqual(['dest.txt']);
