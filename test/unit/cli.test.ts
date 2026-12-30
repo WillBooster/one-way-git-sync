@@ -38,8 +38,9 @@ test('syncs with repeated short options that a shell splits from one variable', 
 });
 
 test('syncs with several patterns after one option', async () => {
+  await commitFile(LOCAL_SRC_DIR, 'private.txt');
   const result = runCli(
-    `--force --dest "$DEST" --branch main --ignore-patterns .git .github node_modules 'renovate.*'`
+    `--force --dest "$DEST" --branch main --ignore-patterns private.txt .github node_modules 'renovate.*'`
   );
   expect(result.status).toBe(0);
   expect(await listDestFiles()).toEqual(['src.txt']);
