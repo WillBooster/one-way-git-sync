@@ -3,11 +3,12 @@ import path from 'node:path';
 
 import { parseOrExit } from '@willbooster/args';
 
+import { checkDestination } from './destination.js';
 import { logger } from './logger.js';
 import { options } from './options.js';
 import { sync } from './sync.js';
 
-const args = parseOrExit({ name: 'one-way-git-sync', version: getVersion(), options });
+const args = parseOrExit({ name: 'one-way-git-sync', version: getVersion(), options, check: checkDestination });
 logger.level = args.verbose ? 'trace' : 'info';
 
 await sync(args);

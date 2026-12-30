@@ -64,7 +64,8 @@ test('rejects a second destination without syncing', async () => {
 test.each([
   ['"$URL"', 'too many arguments'],
   [`-d "$DEST" -b "'$URL'"`, 'The value is enclosed in literal quotes.'],
-])('keeps the token of a misplaced destination out of the error of: %s', (args, reason) => {
+  ['-d "$URL\n"', 'a control character'],
+])('keeps the token of a rejected destination out of the error of: %s', (args, reason) => {
   const result = runCli(`--dry ${args}`);
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(reason);
@@ -80,7 +81,7 @@ test('keeps the token of a destination out of the pushed commit and the logs', a
   expect(result.status).toBe(0);
   expect(result.stdout + result.stderr).not.toContain('dummy-token');
   const message = await simpleGit(REMOTE_DEST_DIR).raw(['log', '-1', '--format=%B', 'main']);
-  expect(message).toContain('those of https://***@localhost:1/repo.git due');
+  expect(message).toContain('Replace all the files due to missing sync commit.');
 });
 
 function runCli(args: string, params = ''): child_process.SpawnSyncReturns<string> {

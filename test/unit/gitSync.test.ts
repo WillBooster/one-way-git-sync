@@ -68,9 +68,7 @@ test('can initialize git sync', async () => {
   const srcLog = await localSrcGit.log();
   const destLog = await localDestGit.log();
   expect(destLog.latest?.message).toBe(`sync ${srcLog.latest?.hash}`);
-  expect(destLog.latest?.body).toBe(
-    `Replace all the files with those of ${DEFAULT_OPTIONS.dest} due to missing sync commit.\n`
-  );
+  expect(destLog.latest?.body).toBe('Replace all the files due to missing sync commit.\n');
 
   const destTags = await localDestGit.tags();
   expect(destTags.latest).toBeUndefined();
@@ -99,9 +97,7 @@ test('can git sync without additional commits', async () => {
   const srcLog = await localSrcGit.log();
   const destLog = await localDestGit.log();
   expect(destLog.latest?.message).toBe(`sync ${srcLog.latest?.hash}`);
-  expect(destLog.latest?.body).toBe(
-    `Replace all the files with those of ${DEFAULT_OPTIONS.dest} due to missing sync commit.\n`
-  );
+  expect(destLog.latest?.body).toBe('Replace all the files due to missing sync commit.\n');
 
   const destTags = await localDestGit.tags();
   expect(destTags.latest).toBeUndefined();
