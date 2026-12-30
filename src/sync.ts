@@ -224,8 +224,9 @@ function extractCommitHash(logResult: LogResult): [string, string] | [] {
  * Replaces the `user:password@` part of every URL in the text. The README recommends passing the
  * destination as `https://oauth2:<PAT>@github.com/...`, and git echoes the URL back in its error
  * messages, so logging either one verbatim would print the token into console and CI logs.
- * Git quotes a malformed URL whole, so a token may hold a slash or end with the line break of its file.
+ * Git quotes a malformed URL whole, so a token that ends with a line break or contains a slash has to match too.
+ * After `host/` or `host:port/`, an `@` belongs to the path.
  */
 export function redactUrlCredentials(text: string): string {
-  return text.replaceAll(/([A-Za-z][\w+.-]*:\/\/)\S*\s*@/g, '$1***@');
+  return text.replaceAll(/([A-Za-z][\w+.-]*:\/\/)(?:[^/\s]*|[^/\s:[]*:(?!\d+\/)\S*)\s*@/g, '$1***@');
 }

@@ -45,6 +45,10 @@ test.each<{ label: string; input: string }>([
   { label: 'a URL without credentials', input: 'fatal: repository https://github.com/owner/repo.git not found' },
   // scp-like SSH remotes carry no secret, and the `@` sits after no `://`, so nothing should change.
   { label: 'an scp-like SSH remote', input: 'fatal: could not read from git@github.com:owner/repo.git' },
+  {
+    label: 'a path with an at-sign',
+    input: 'https://example.com/a@b.git https://example.com:8080/a@b.git file:///a@b.git',
+  },
   { label: 'an email address in prose', input: 'committer bot@willbooster.com is not allowed' },
   { label: 'a message with no URL at all', input: 'simulated transient clone failure' },
 ])('leaves $label untouched', ({ input }) => {
