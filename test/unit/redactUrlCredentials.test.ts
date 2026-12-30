@@ -23,6 +23,16 @@ test.each<{ label: string; input: string; expected: string }>([
     expected: 'fatal: unable to access https://***@github.com/owner/repo.git/',
   },
   {
+    label: 'a token that ends with a line break',
+    input: 'fatal: credential url cannot be parsed: https://oauth2:ghp_secretTokenValue?\n@github.com/owner/repo.git',
+    expected: 'fatal: credential url cannot be parsed: https://***@github.com/owner/repo.git',
+  },
+  {
+    label: 'a token with a slash',
+    input: "fatal: unable to access 'https://alice:s3/cr3t@example.com/repo.git/'",
+    expected: "fatal: unable to access 'https://***@example.com/repo.git/'",
+  },
+  {
     label: 'two URLs in one message',
     input: 'https://a:1@x.com/r.git and https://b:2@y.com/r.git',
     expected: 'https://***@x.com/r.git and https://***@y.com/r.git',
