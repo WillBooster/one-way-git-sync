@@ -7,31 +7,33 @@ export function checkDestination({ dest }: { dest: string }): void {
   }
 }
 
-/** Removes the credentials of the destination from the text of a failed git command. */
+/**
+ * Removes the credentials of the destination from the text of a failed git command.
+ *
+ * The destination and each part before its last `@` are hidden: in a malformed URL, for example with a slash in the
+ * token, the credentials cannot be told from the host and the path.
+ */
 export function hideCredentials(text: string, dest: string): string {
-  const [, authority] = /^[^/]+:\/\/([^/]+)/.exec(dest) ?? [];
-  if (!authority || !dest.includes('@')) return text;
+  const parts = dest
+    .slice(0, Math.max(dest.lastIndexOf('@'), 0))
+    .replace(/^[a-z][\w+.-]*:\/\//i, '')
+    .split(/[/:?#@]/)
+    // Shorter parts, such as the user name `git`, reveal nothing but occur in other words.
+    .filter((part) => part.length > 3);
+  if (parts.length === 0) return text;
 
   let secrets: string[];
   try {
-    const { username, password } = new URL(dest);
-    if (!username && !password) throw new TypeError('The credentials cannot be told from the host and the path.');
-    const userInfo = authority.slice(0, authority.lastIndexOf('@'));
-    const [rawUsername = '', ...rawPassword] = userInfo.split(':');
-    secrets = [
-      dest,
-      userInfo,
-      ...[rawPassword.join(':'), password].flatMap(getSpellings),
-      // Git shows a user name only in a URL, and names such as `x` occur everywhere else.
-      ...[rawUsername, username].flatMap(getSpellings).map((name) => `${name}@`),
-    ];
+    secrets = [dest, ...parts.flatMap(getSpellings)];
   } catch {
     return 'Git failed. Its message is hidden, because it can contain the credentials of the destination.';
   }
-
-  const patterns = secrets.filter((secret) => secret && secret !== '@').map((secret) => RegExp.escape(secret));
+  const pattern = secrets
+    .toSorted((a, b) => b.length - a.length)
+    .map((secret) => RegExp.escape(secret))
+    .join('|');
   // Git writes percent-encoding in lower case.
-  return text.replaceAll(new RegExp(patterns.toSorted((a, b) => b.length - a.length).join('|'), 'giu'), '***');
+  return text.replaceAll(new RegExp(pattern, 'giu'), '***');
 }
 
 function getSpellings(value: string): string[] {

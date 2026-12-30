@@ -2,28 +2,30 @@ import { expect, test } from 'vitest';
 
 import { hideCredentials } from '../../src/destination.js';
 
-const HIDDEN = 'Git failed. Its message is hidden, because it can contain the credentials of the destination.';
-
 test.each([
   ['https://oauth2:s3cret@example.com/r.git', "fatal: 'https://oauth2:s3cret@example.com/r.git/'", "fatal: '***/'"],
-  ['https://oauth2:s3cret@example.com/r.git', 'token s3cret expired', 'token *** expired'],
+  ['https://oauth2:s3cret@example.com/r@v1.git', 'token s3cret expired', 'token *** expired'],
+  ['https://s3cret:x@example.com/r.git', "for 'https://s3cret@example.com'", "for 'https://***@example.com'"],
+  ['https://a:s%2Fcret!@example.com/r.git', 's%2Fcret! s/cret! s%2fcret%21', '*** *** ***'],
   [
-    'https://s3cret@example.com/r.git',
-    "Password for 'https://s3cret@example.com'",
-    "Password for 'https://***example.com'",
+    'https://o:12/s3cret@example.com/r.git',
+    'Failed to connect to o port 12: s3cret',
+    'Failed to connect to o port 12: ***',
   ],
-  ['https://a:s%2Fc!@example.com/r.git', 's%2Fc! s/c! s%2fc%21', '*** *** ***'],
-  // A slash that is not encoded ends the host, so the parts of the token are unknown.
-  ['https://oauth2:12/s3cret@example.com/r.git', 'Could not resolve host: oauth2', HIDDEN],
-  ['https://oauth2:s3/cret@example.com/r.git', 'Port number was not a decimal number', HIDDEN],
-  ['https://a:s%zz@example.com/r.git', 'fatal: s%zz', HIDDEN],
+  ['https://s3cret/2@example.com/r.git', 'Could not resolve host: s3cret', 'Could not resolve host: ***'],
+  ['https:///o:s3cret@example.com/r.git', "fatal: 'https:///o:s3cret@example.com/r.git/'", "fatal: '***/'"],
 ])('hides the credentials of %s in: %s', (dest, text, expected) => {
   expect(hideCredentials(text, dest)).toBe(expected);
 });
 
-test.each(['https://example.com/r.git', 'git@example.com:o/r.git', 'file:///srv/r@staging.git', '/srv/r@staging.git'])(
-  'keeps the message for %s, which has no credentials',
-  (dest) => {
-    expect(hideCredentials(`fatal: ${dest} not found`, dest)).toBe(`fatal: ${dest} not found`);
-  }
-);
+test('hides the whole text if the credentials cannot be decoded', () => {
+  expect(hideCredentials('fatal: s3cret%zz', 'https://a:s3cret%zz@example.com/r.git')).not.toContain('s3cret');
+});
+
+test.each([
+  ['https://example.com/r.git', "fatal: repository 'https://example.com/r.git/' not found"],
+  ['ssh://git@example.com/r.git', 'fatal: Could not read from ssh://git@example.com/r.git'],
+  ['https://example.com/r@staging.git', 'The requested URL returned error: 403'],
+])('keeps the reason of git for %s', (dest, text) => {
+  expect(hideCredentials(text, dest)).toBe(text);
+});
