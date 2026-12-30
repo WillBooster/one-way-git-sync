@@ -1,28 +1,30 @@
 import type { Args, Options } from '@willbooster/args';
 
+const text = { type: 'string', parse: rejectQuoted } as const;
+
 export const options = {
   dest: {
-    type: 'string',
+    ...text,
     alias: 'd',
     once: true,
     description: 'A URL of a destination git repository.',
     required: true,
   },
   prefix: {
-    type: 'string',
+    ...text,
     alias: 'p',
     once: true,
     description:
       "A prefix of a commit hash used to generate a commit title, e.g. 'sync <prefix>/<hash>'. A typical value is like 'https://github.com/WillBooster/one-way-git-sync/commits'",
   },
   branch: {
-    type: 'string',
+    ...text,
     alias: 'b',
     once: true,
     description: 'Specify branch of destination repo.',
   },
   tag: {
-    type: 'string',
+    ...text,
     alias: 't',
     once: true,
     description: 'Specify tag to be created in destination repo.',
@@ -36,7 +38,7 @@ export const options = {
     description: 'Create version tag (e.g. v1.31.5). It could be a non-unique tag.',
   },
   ignorePatterns: {
-    type: 'string',
+    ...text,
     multiple: 'greedy',
     alias: 'i',
     description:
@@ -59,3 +61,9 @@ export const options = {
 } as const satisfies Options;
 
 export type SyncOptions = Args<typeof options>;
+
+/** Quotes that a shell leaves in an unquoted variable would silently name another branch or exclude no file. */
+function rejectQuoted(value: string): string {
+  if (/^(["']).*\1$/su.test(value)) throw new Error('Remove the quotes around the value.');
+  return value;
+}

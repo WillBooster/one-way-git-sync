@@ -46,6 +46,13 @@ test('syncs with several patterns after one option', async () => {
   expect(await listDestFiles()).toEqual(['src.txt']);
 });
 
+test('rejects quotes that a shell leaves in a variable without syncing', async () => {
+  const result = runCli('$PARAMS -d "$DEST"', `--force -b main --ignore-patterns='src.txt'`);
+  expect(result).toMatchObject({ status: 1, stdout: '' });
+  expect(result.stderr).toContain('Remove the quotes around the value.');
+  expect(await listDestFiles()).toEqual(['dest.txt']);
+});
+
 test('rejects a second destination without syncing', async () => {
   const result = runCli('--force -d "$DEST" -d "$DEST"');
   expect(result).toMatchObject({ status: 1, stdout: '' });
