@@ -7,6 +7,7 @@ import micromatch from 'micromatch';
 import type { LogResult, Options, SimpleGit } from 'simple-git';
 import { simpleGit } from 'simple-git';
 
+import { hideCredentials } from './destination.js';
 import { getGitHubCommitsUrl } from './gitHub.js';
 import { logger } from './logger.js';
 import type { SyncOptions } from './options.js';
@@ -16,7 +17,13 @@ const syncDirPath = path.join('node_modules', '.temp', 'sync-git-repo');
 export async function sync(opts: SyncOptions): Promise<void> {
   await fs.mkdir(syncDirPath, { recursive: true });
   const dirPath = await fs.mkdtemp(path.join(syncDirPath, 'repo-'));
-  const ret = await syncCore(dirPath, opts);
+  let ret = false;
+  try {
+    ret = await syncCore(dirPath, opts);
+  } catch (error) {
+    // Not rethrown: Node.js would print the properties of the error of simple-git, which hold the command with the URL.
+    logger.error(hideCredentials((error as Error).stack ?? String(error), opts.dest));
+  }
   // await fs.rm(dirPath, { recursive: true, force: true });
   process.exit(ret ? 0 : 1);
 }
@@ -50,7 +57,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
     // so deleting the latter changes nothing unless --force also dropped --depth.
     // `error` is whatever simple-git rejected with, which is always a GitError (an Error subclass);
     // the cast documents that rather than guarding an unreachable shape.
-    const reason = redactUrlCredentials((error as Error).message);
+    const reason = hideCredentials((error as Error).message, opts.dest);
     logger.warn(`Retrying the clone ${opts.branch ? 'without --branch ' : ''}after: ${reason}`);
     await simpleGit(srcRepoPath).clone(opts.dest, destRepoPath, cloneOpts);
     if (opts.branch) {
@@ -153,7 +160,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
   const title = srcTag ? `sync ${srcTag} (${link})` : `sync ${link}`;
   const body = logFrom
     ? srcLog.all.map((l) => `* ${l.message}`).join('\n\n')
-    : `Replace all the files with those of ${opts.dest} due to missing sync commit.`;
+    : 'Replace all the files due to missing sync commit.';
   try {
     const ret = await dstGit.commit(`${title}\n\n${body}`);
     logger.debug(`Created a commit: %o`, ret);
@@ -187,7 +194,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
       await dstGit.push({ '--tags': null });
     }
   } catch (error) {
-    logger.error(`Failed to push the commit: ${(error as Error).stack}`);
+    logger.error(`Failed to push the commit: ${hideCredentials((error as Error).stack ?? '', opts.dest)}`);
     return false;
   }
 
@@ -212,13 +219,4 @@ function extractCommitHash(logResult: LogResult): [string, string] | [] {
     logger.debug(`No sync commit: ${firstLog.message}`);
   }
   return [];
-}
-
-/**
- * Replaces the `user:password@` part of every URL in the text. The README recommends passing the
- * destination as `https://oauth2:<PAT>@github.com/...`, and git echoes the URL back in its error
- * messages, so logging either one verbatim would print the token into console and CI logs.
- */
-export function redactUrlCredentials(text: string): string {
-  return text.replaceAll(/([A-Za-z][\w+.-]*:\/\/)[^/\s]*@/g, '$1***@');
 }

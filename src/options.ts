@@ -1,4 +1,4 @@
-import type { Args, Options } from '@willbooster/args';
+import { type Args, type Options, UsageError } from '@willbooster/args';
 
 const text = { type: 'string', parse: checkText } as const;
 
@@ -66,7 +66,7 @@ export type SyncOptions = Args<typeof options>;
 
 /** Either value would silently name another branch, exclude no file, or skip the tag, and the push would still succeed. */
 function checkText(value: string): string {
-  if (value === '-') throw new Error('Expected a value instead of a dash.');
-  if (/^(["']).*\1$/su.test(value)) throw new Error('The value is enclosed in literal quotes.');
+  if (value === '-') throw new UsageError('Expected a value instead of a dash.');
+  if (/^(["']).*\1$/su.test(value)) throw new UsageError('The value is enclosed in literal quotes.');
   return value;
 }
