@@ -1,22 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { hideBin } from 'yargs/helpers';
-import yargs from 'yargs/yargs';
+import { parseOrExit } from '@willbooster/args';
 
 import { logger } from './logger.js';
+import { options } from './options.js';
 import { sync } from './sync.js';
-import { yargsOptions } from './yargsOptions.js';
 
-const argv = await yargs(hideBin(process.argv))
-  .scriptName('one-way-git-sync')
-  .options(yargsOptions)
-  .middleware((argv) => {
-    logger.level = argv.verbose ? 'trace' : 'info';
-  })
-  .strict()
-  .version(getVersion())
-  .help().argv;
+const args = parseOrExit({ name: 'one-way-git-sync', version: getVersion(), options });
+logger.level = args.verbose ? 'trace' : 'info';
+
+await sync(args);
 
 function getVersion(): string {
   let packageJsonDir = path.dirname(new URL(import.meta.url).pathname);
@@ -28,5 +22,3 @@ function getVersion(): string {
   };
   return packageJson.version;
 }
-
-await sync(argv);
