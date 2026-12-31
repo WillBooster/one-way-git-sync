@@ -149,7 +149,6 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
     await copy(path.join(srcRepoPath, srcFile), path.join(destRepoPath, srcFile));
   }
   await dstGit.add('-A');
-  if (opts.dry) await showStagedChanges(dstGit, opts.verbose);
 
   let srcTag = '';
   if (opts.tagHash || opts.tagVersion) {
@@ -188,6 +187,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
   }
 
   if (opts.dry) {
+    await showUnpushedChanges(dstGit, opts.verbose);
     logger.debug('Finished dry run');
     return true;
   }
@@ -207,15 +207,20 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
   return true;
 }
 
-async function showStagedChanges(git: SimpleGit, verbose: boolean | undefined): Promise<void> {
-  // Without core.quotePath=false, git escapes the non-ASCII characters of file names.
-  // Without --no-ext-diff and --no-textconv, the user's configuration can replace or hide the changed content.
-  const diffOptions = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-renames'];
-  const diffCommand = ['-c', 'core.quotePath=false', 'diff', '--cached', ...diffOptions];
-  const files = await git.raw([...diffCommand, '--name-status']);
-  logger.info(files ? `Files to be changed:\n${files}` : 'No files to be changed');
-  if (verbose && files) {
-    logger.debug(`Changes:\n${await git.raw(diffCommand)}`);
+async function showUnpushedChanges(git: SimpleGit, verbose: boolean | undefined): Promise<void> {
+  // A sync that changes no file creates no commit. Unlike HEAD, --branches is valid in a repository without commits.
+  const unpushedCommits = await git.raw(['rev-list', '--branches', '--not', '--remotes']);
+  const commitHash = unpushedCommits.trim();
+  if (!commitHash) {
+    logger.info('No files to be changed');
+    return;
+  }
+
+  // `diff-tree`, not `diff` or `show`: the user's configuration can make those hide or rewrite changes.
+  const diffTree = ['-c', 'core.quotePath=false', 'diff-tree', '--root', '--no-commit-id', '-r'];
+  logger.info(`Files to be changed:\n${await git.raw([...diffTree, '--name-status', commitHash])}`);
+  if (verbose) {
+    logger.debug(`Changes:\n${await git.raw([...diffTree, '--patch', commitHash])}`);
   }
 }
 
