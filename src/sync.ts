@@ -29,7 +29,8 @@ export async function sync(opts: SyncOptions): Promise<void> {
   } catch (error) {
     logger.warn(`Failed to remove ${dirPath}: ${(error as Error).message}`);
   }
-  process.exit(ret ? 0 : 1);
+  // Not `process.exit`, which would cut off output that the reader has not taken yet.
+  if (!ret) process.exitCode = 1;
 }
 
 export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoPath = process.cwd()): Promise<boolean> {
