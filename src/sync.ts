@@ -210,8 +210,8 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
 }
 
 async function showChanges(git: SimpleGit, baseTree: string, verbose: boolean | undefined): Promise<void> {
-  // `diff-tree`, not `diff` or `show`: the user's configuration can make those hide or rewrite changes.
-  const diffTree = ['-c', 'core.quotePath=false', 'diff-tree', '-r'];
+  // `diff-tree`, not `diff` or `show`: configuration can make those hide or rewrite changes.
+  const diffTree = ['-c', 'core.quotePath=false', 'diff-tree', '-r', '--ignore-submodules=none'];
   const trees = [baseTree, await getHeadTree(git)];
   const files = await git.raw([...diffTree, '--name-status', ...trees]);
   logger.info(files ? `Files to be changed:\n${files}` : 'No files to be changed');
