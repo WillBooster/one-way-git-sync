@@ -9,6 +9,7 @@ import { LOCAL_DEST_DIR, LOCAL_SRC_DIR, REMOTE_DEST_DIR, REMOTE_SRC_DIR, TEMP_DI
 import { setUpGit } from '../helpers/shared.js';
 
 const CLI_PATH = path.resolve('src/index.ts');
+const CLONES_DIR = path.join('node_modules', '.temp', 'sync-git-repo');
 const TOKEN_URL = 'https://x-access-token:dummy-token@localhost:1/repo.git';
 
 beforeEach(async () => {
@@ -84,6 +85,50 @@ test('keeps the token of a destination out of the pushed commit and the logs', a
   expect(message).toContain('Replace all the files due to missing sync commit.');
 });
 
+test('removes the clone whether the sync succeeds, has nothing to push, or fails', async () => {
+  expect(runCli('--force -b main -d "$DEST"').status).toBe(0);
+  expect(await listClones()).toEqual([]);
+  expect(runCli('-b main -d "$DEST"').status).toBe(0);
+  expect(await listClones()).toEqual([]);
+  expect(runCli('-b main -d "$DEST/missing"').status).toBe(1);
+  expect(await listClones()).toEqual([]);
+});
+
+test('shows the changes of a dry run without pushing them or leaving the clone', async () => {
+  await commitFile(LOCAL_SRC_DIR, '日本語.txt');
+
+  const dry = runCli('--dry --force -b main -d "$DEST"');
+  expect(dry.status).toBe(0);
+  expect(dry.stdout).toContain('D\tdest.txt');
+  expect(dry.stdout).toContain('A\tsrc.txt');
+  expect(dry.stdout).toContain('A\t日本語.txt');
+  expect(dry.stdout).not.toContain('+src.txt');
+
+  const verbose = runCli('--dry --verbose --force -b main -d "$DEST"');
+  expect(verbose.status).toBe(0);
+  expect(verbose.stdout).toContain('A\tsrc.txt');
+  expect(verbose.stdout).toContain('+src.txt');
+
+  expect(await listDestFiles()).toEqual(['dest.txt']);
+  expect(await listClones()).toEqual([]);
+});
+
+test('reports a successful sync even if the clone cannot be removed', async () => {
+  await commitFile(LOCAL_SRC_DIR, 'locked/file.txt');
+  // The clone inherits the mode, and the entries of a read-only directory cannot be removed.
+  await fs.chmod(path.join(LOCAL_SRC_DIR, 'locked'), 0o555);
+  try {
+    const result = runCli('--force -b main -d "$DEST"');
+    expect(result.status).toBe(0);
+    const [clone] = await listClones();
+    expect(clone).toBeDefined();
+    expect(result.stdout).toContain(`Failed to remove ${path.join(CLONES_DIR, clone as string)}`);
+    expect(await listDestFiles()).toContain('locked/file.txt');
+  } finally {
+    child_process.execFileSync('chmod', ['-R', 'u+w', LOCAL_SRC_DIR]);
+  }
+});
+
 function runCli(args: string, params = ''): child_process.SpawnSyncReturns<string> {
   return child_process.spawnSync('sh', ['-c', `bun "$CLI" ${args}`], {
     cwd: LOCAL_SRC_DIR,
@@ -102,4 +147,8 @@ async function commitFile(repoDir: string, file: string): Promise<void> {
 async function listDestFiles(): Promise<string[]> {
   const files = await simpleGit(REMOTE_DEST_DIR).raw(['ls-tree', '-r', '--name-only', 'main']);
   return files.trim().split('\n');
+}
+
+function listClones(): Promise<string[]> {
+  return fs.readdir(path.join(LOCAL_SRC_DIR, CLONES_DIR));
 }

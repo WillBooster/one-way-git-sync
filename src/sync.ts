@@ -24,7 +24,11 @@ export async function sync(opts: SyncOptions): Promise<void> {
     // Not rethrown: Node.js would print the properties of the error of simple-git, which hold the command with the URL.
     logger.error(hideCredentials((error as Error).stack ?? String(error), opts.dest));
   }
-  // await fs.rm(dirPath, { recursive: true, force: true });
+  try {
+    await fs.rm(dirPath, { recursive: true, force: true });
+  } catch (error) {
+    logger.warn(`Failed to remove ${dirPath}: ${(error as Error).message}`);
+  }
   process.exit(ret ? 0 : 1);
 }
 
@@ -145,6 +149,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
     await copy(path.join(srcRepoPath, srcFile), path.join(destRepoPath, srcFile));
   }
   await dstGit.add('-A');
+  if (opts.dry) await showStagedChanges(dstGit, opts.verbose);
 
   let srcTag = '';
   if (opts.tagHash || opts.tagVersion) {
@@ -200,6 +205,16 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
 
   logger.debug('Pushed the commit');
   return true;
+}
+
+async function showStagedChanges(git: SimpleGit, verbose: boolean | undefined): Promise<void> {
+  // Without core.quotePath=false, git escapes the non-ASCII characters of file names.
+  const diffCommand = ['-c', 'core.quotePath=false', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-renames'];
+  const files = await git.raw([...diffCommand, '--name-status']);
+  logger.info(files ? `Files to be changed:\n${files}` : 'No files to be changed');
+  if (verbose && files) {
+    logger.debug(`Changes:\n${await git.raw(diffCommand)}`);
+  }
 }
 
 function extractCommitHash(logResult: LogResult): [string, string] | [] {
