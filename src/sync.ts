@@ -33,16 +33,21 @@ export async function sync(opts: SyncOptions): Promise<void> {
 }
 
 export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoPath = process.cwd()): Promise<boolean> {
-  // eslint-disable-next-line unicorn/no-null
-  const cloneOpts: Options = { '--single-branch': null };
+  const cloneOpts: Options = {
+    // eslint-disable-next-line unicorn/no-null
+    '--single-branch': null,
+    // Otherwise the commit starts a repack in the background, which writes to the clone while `sync` removes it.
+    '--config': 'maintenance.auto=false',
+  };
   if (!opts.force) {
     cloneOpts['--depth'] = 1;
   }
   if (opts.branch) {
     cloneOpts['--branch'] = opts.branch;
   }
+  const cloneGit = simpleGit(srcRepoPath, { allowConfig: ['maintenance.auto'] });
   try {
-    await simpleGit(srcRepoPath).clone(opts.dest, destRepoPath, cloneOpts);
+    await cloneGit.clone(opts.dest, destRepoPath, cloneOpts);
   } catch (error) {
     // This fallback exists for one case: --branch names a branch the destination does not have yet,
     // so the narrow clone cannot find it and the branch has to be created locally instead. The
@@ -63,7 +68,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
     // the cast documents that rather than guarding an unreachable shape.
     const reason = hideCredentials((error as Error).message, opts.dest);
     logger.warn(`Retrying the clone ${opts.branch ? 'without --branch ' : ''}after: ${reason}`);
-    await simpleGit(srcRepoPath).clone(opts.dest, destRepoPath, cloneOpts);
+    await cloneGit.clone(opts.dest, destRepoPath, cloneOpts);
     if (opts.branch) {
       const retryGit = simpleGit(destRepoPath);
       // The retry dropped --branch, so it landed on the destination's DEFAULT branch. When that is
