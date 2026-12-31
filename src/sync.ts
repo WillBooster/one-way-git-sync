@@ -149,6 +149,8 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
     await copy(path.join(srcRepoPath, srcFile), path.join(destRepoPath, srcFile));
   }
   await dstGit.add('-A');
+  // Taken before the commit: hooks can change its content or add commits, and a dry run shows the final result.
+  const baseTree = await getHeadTree(dstGit);
 
   let srcTag = '';
   if (opts.tagHash || opts.tagVersion) {
@@ -187,7 +189,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
   }
 
   if (opts.dry) {
-    await showUnpushedChanges(dstGit, opts.verbose);
+    await showChanges(dstGit, baseTree, opts.verbose);
     logger.debug('Finished dry run');
     return true;
   }
@@ -207,21 +209,22 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
   return true;
 }
 
-async function showUnpushedChanges(git: SimpleGit, verbose: boolean | undefined): Promise<void> {
-  // A sync that changes no file creates no commit. Unlike HEAD, --branches is valid in a repository without commits.
-  const unpushedCommits = await git.raw(['rev-list', '--branches', '--not', '--remotes']);
-  const commitHash = unpushedCommits.trim();
-  if (!commitHash) {
-    logger.info('No files to be changed');
-    return;
-  }
-
+async function showChanges(git: SimpleGit, baseTree: string, verbose: boolean | undefined): Promise<void> {
   // `diff-tree`, not `diff` or `show`: the user's configuration can make those hide or rewrite changes.
-  const diffTree = ['-c', 'core.quotePath=false', 'diff-tree', '--root', '--no-commit-id', '-r'];
-  logger.info(`Files to be changed:\n${await git.raw([...diffTree, '--name-status', commitHash])}`);
-  if (verbose) {
-    logger.debug(`Changes:\n${await git.raw([...diffTree, '--patch', commitHash])}`);
+  const diffTree = ['-c', 'core.quotePath=false', 'diff-tree', '-r'];
+  const trees = [baseTree, await getHeadTree(git)];
+  const files = await git.raw([...diffTree, '--name-status', ...trees]);
+  logger.info(files ? `Files to be changed:\n${files}` : 'No files to be changed');
+  if (verbose && files) {
+    logger.debug(`Changes:\n${await git.raw([...diffTree, '--patch', ...trees])}`);
   }
+}
+
+async function getHeadTree(git: SimpleGit): Promise<string> {
+  const headTree = await git.raw(['rev-parse', '--verify', '--quiet', 'HEAD^{tree}']);
+  // A repository without commits has no HEAD, so its tree is the empty one.
+  const tree = headTree || (await git.raw(['hash-object', '-t', 'tree', '/dev/null']));
+  return tree.trim();
 }
 
 function extractCommitHash(logResult: LogResult): [string, string] | [] {
