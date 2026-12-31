@@ -9,6 +9,11 @@ process.stdout.on('error', (error: NodeJS.ErrnoException) => {
   if (error.code === 'EPIPE') return;
 
   // Not thrown: `sync` still has to remove the clone.
+  process.exitCode = 1;
   process.stderr.write(`Failed to write the output: ${error.message}\n`);
+});
+
+// It fails too when it shares the full disk with the output. An unhandled error would keep `sync` from removing the clone.
+process.stderr.on('error', () => {
   process.exitCode = 1;
 });
