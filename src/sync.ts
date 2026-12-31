@@ -209,7 +209,9 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
 
 async function showStagedChanges(git: SimpleGit, verbose: boolean | undefined): Promise<void> {
   // Without core.quotePath=false, git escapes the non-ASCII characters of file names.
-  const diffCommand = ['-c', 'core.quotePath=false', 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-renames'];
+  // Without --no-ext-diff and --no-textconv, the user's configuration can replace or hide the changed content.
+  const diffOptions = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-renames'];
+  const diffCommand = ['-c', 'core.quotePath=false', 'diff', '--cached', ...diffOptions];
   const files = await git.raw([...diffCommand, '--name-status']);
   logger.info(files ? `Files to be changed:\n${files}` : 'No files to be changed');
   if (verbose && files) {
