@@ -1,10 +1,5 @@
 import { pino } from 'pino';
+import pinoPretty from 'pino-pretty';
 
-export const logger = pino({
-  transport: {
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-    },
-  },
-});
+/** Writes synchronously, because the process exits right after the last message, even while a pager holds the output. */
+export const logger = pino(pinoPretty({ colorize: true, sync: true }));
