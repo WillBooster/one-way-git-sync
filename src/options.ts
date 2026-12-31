@@ -49,7 +49,7 @@ export const options = {
   },
   dry: {
     type: 'boolean',
-    description: 'Enable dry-run mode.',
+    description: 'Show the files to be changed without pushing them. With --verbose, also show their content diff.',
   },
   force: {
     type: 'boolean',

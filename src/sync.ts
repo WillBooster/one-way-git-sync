@@ -24,21 +24,31 @@ export async function sync(opts: SyncOptions): Promise<void> {
     // Not rethrown: Node.js would print the properties of the error of simple-git, which hold the command with the URL.
     logger.error(hideCredentials((error as Error).stack ?? String(error), opts.dest));
   }
-  // await fs.rm(dirPath, { recursive: true, force: true });
-  process.exit(ret ? 0 : 1);
+  try {
+    await fs.rm(dirPath, { recursive: true, force: true });
+  } catch (error) {
+    logger.warn(`Failed to remove ${dirPath}: ${(error as Error).message}`);
+  }
+  // Not `process.exit`, which would cut off output that the reader has not taken yet.
+  if (!ret) process.exitCode = 1;
 }
 
 export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoPath = process.cwd()): Promise<boolean> {
-  // eslint-disable-next-line unicorn/no-null
-  const cloneOpts: Options = { '--single-branch': null };
+  const cloneOpts: Options = {
+    // eslint-disable-next-line unicorn/no-null
+    '--single-branch': null,
+    // Otherwise the commit starts a repack in the background, which writes to the clone while `sync` removes it.
+    '--config': 'maintenance.auto=false',
+  };
   if (!opts.force) {
     cloneOpts['--depth'] = 1;
   }
   if (opts.branch) {
     cloneOpts['--branch'] = opts.branch;
   }
+  const cloneGit = simpleGit(srcRepoPath, { allowConfig: ['maintenance.auto'] });
   try {
-    await simpleGit(srcRepoPath).clone(opts.dest, destRepoPath, cloneOpts);
+    await cloneGit.clone(opts.dest, destRepoPath, cloneOpts);
   } catch (error) {
     // This fallback exists for one case: --branch names a branch the destination does not have yet,
     // so the narrow clone cannot find it and the branch has to be created locally instead. The
@@ -59,7 +69,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
     // the cast documents that rather than guarding an unreachable shape.
     const reason = hideCredentials((error as Error).message, opts.dest);
     logger.warn(`Retrying the clone ${opts.branch ? 'without --branch ' : ''}after: ${reason}`);
-    await simpleGit(srcRepoPath).clone(opts.dest, destRepoPath, cloneOpts);
+    await cloneGit.clone(opts.dest, destRepoPath, cloneOpts);
     if (opts.branch) {
       const retryGit = simpleGit(destRepoPath);
       // The retry dropped --branch, so it landed on the destination's DEFAULT branch. When that is
@@ -145,6 +155,8 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
     await copy(path.join(srcRepoPath, srcFile), path.join(destRepoPath, srcFile));
   }
   await dstGit.add('-A');
+  // Taken before the commit: hooks can change its content or add commits, and a dry run shows the final result.
+  const baseTree = await getHeadTree(dstGit);
 
   let srcTag = '';
   if (opts.tagHash || opts.tagVersion) {
@@ -183,6 +195,7 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
   }
 
   if (opts.dry) {
+    await showChanges(dstGit, baseTree, opts.verbose);
     logger.debug('Finished dry run');
     return true;
   }
@@ -200,6 +213,24 @@ export async function syncCore(destRepoPath: string, opts: SyncOptions, srcRepoP
 
   logger.debug('Pushed the commit');
   return true;
+}
+
+async function showChanges(git: SimpleGit, baseTree: string, verbose: boolean | undefined): Promise<void> {
+  // `diff-tree`, not `diff` or `show`: configuration can make those hide or rewrite changes.
+  const diffTree = ['-c', 'core.quotePath=false', 'diff-tree', '-r', '--ignore-submodules=none'];
+  const trees = [baseTree, await getHeadTree(git)];
+  const files = await git.raw([...diffTree, '--name-status', ...trees]);
+  logger.info(files ? `Files to be changed:\n${files}` : 'No files to be changed');
+  if (verbose && files) {
+    logger.debug(`Changes:\n${await git.raw([...diffTree, '--patch', ...trees])}`);
+  }
+}
+
+async function getHeadTree(git: SimpleGit): Promise<string> {
+  const headTree = await git.raw(['rev-parse', '--verify', '--quiet', 'HEAD^{tree}']);
+  // A repository without commits has no HEAD, so its tree is the empty one.
+  const tree = headTree || (await git.raw(['hash-object', '-t', 'tree', '/dev/null']));
+  return tree.trim();
 }
 
 function extractCommitHash(logResult: LogResult): [string, string] | [] {
